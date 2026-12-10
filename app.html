@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>متجر الحمادي</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="ap">
+<header class="abar" id="abar">
+  <div class="in">
+    <button class="bk" id="bk" aria-label="رجوع"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    <button class="bk" id="kb" aria-label="المزيد" aria-haspopup="true" aria-expanded="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg></button>
+  </div>
+  <div class="menu" id="menu" role="menu"><button role="menuitem" id="sh"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>مشاركة</button></div>
+</header>
+<div class="wrap">
+  <main id="m"></main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<nav class="nav"><div>
+  <button class="on" onclick="location.href='index.html'"><span class="pl"><svg viewBox="0 0 24 24"><rect class="f" x="3" y="3" width="7" height="7" rx="2"/><rect class="f" x="14" y="3" width="7" height="7" rx="2"/><rect class="f" x="3" y="14" width="7" height="7" rx="2"/><rect class="f" x="14" y="14" width="7" height="7" rx="2"/></svg></span>التطبيقات</button>
+  <button onclick="location.href='index.html#search'"><span class="pl"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></span>بحث</button>
+  <button onclick="location.href='index.html#cats'"><span class="pl"><svg viewBox="0 0 24 24"><path class="f" d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>التصنيفات</button>
+</div></nav>
+<script src="apps.js"></script>
+<script src="store.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const a=APPS.find(x=>x.id==new URLSearchParams(location.search).get("id"));
+
+/* ===== الشريط العلوي: يختفي عند النزول، ويظهر عند أي صعود بسيط ===== */
+const bar=$("abar"),menu=$("menu"),kb=$("kb"),toast=$("toast");
+const closeMenu=()=>{menu.classList.remove("on");kb.setAttribute("aria-expanded","false")};
+let lastY=0,down=0,up=0,tick=false;
+function onScroll(){
+  const max=Math.max(0,document.documentElement.scrollHeight-innerHeight);
+  const y=Math.min(Math.max(scrollY,0),max),d=y-lastY;lastY=y;
+  bar.classList.toggle("bd",y>1);                       // الخط الرمادي يظهر بعد أول تمرير فقط
+  if(y<=1){down=up=0;bar.classList.remove("hide");bar.removeAttribute("inert")}
+  else if(d>0){up=0;down+=d;if(down>8&&y>20&&!bar.classList.contains("hide")){bar.classList.add("hide");bar.setAttribute("inert","");closeMenu()}}
+  else if(d<0){down=0;up-=d;if(up>8&&bar.classList.contains("hide")){bar.classList.remove("hide");bar.removeAttribute("inert")}}
+  tick=false;
+}
+addEventListener("scroll",()=>{if(!tick){tick=true;requestAnimationFrame(onScroll)}},{passive:true});
+lastY=Math.max(0,scrollY);onScroll();
+
+/* ===== الرجوع + القائمة + المشاركة ===== */
+$("bk").onclick=()=>{
+  if(history.length>1&&document.referrer&&new URL(document.referrer).host===location.host)history.back();
+  else location.href="index.html";
+};
+kb.onclick=e=>{e.stopPropagation();const o=menu.classList.toggle("on");kb.setAttribute("aria-expanded",o)};
+document.addEventListener("click",e=>{if(!menu.contains(e.target))closeMenu()});
+addEventListener("keydown",e=>{if(e.key==="Escape")closeMenu()});
+const say=t=>{toast.textContent=t;toast.classList.add("on");clearTimeout(say.t);say.t=setTimeout(()=>toast.classList.remove("on"),2200)};
+async function copyLink(u){
+  try{await navigator.clipboard.writeText(u)}
+  catch(e){const t=document.createElement("textarea");t.value=u;t.style.cssText="position:fixed;opacity:0";document.body.appendChild(t);t.select();document.execCommand("copy");t.remove()}
+  say("تم نسخ الرابط");
+}
+$("sh").onclick=async()=>{
+  closeMenu();
+  const url=location.href,title=a?a.name:document.title;
+  if(navigator.share){try{await navigator.share({title,url})}catch(e){}}   // واجهة المشاركة الخاصة بالنظام
+  else copyLink(url);
+};
+
+/* ===== محتوى الصفحة ===== */
+const tel=DEVELOPER.phone.replace(/\s/g,"");
+if(!a){$("m").innerHTML='<p class="empty">التطبيق غير موجود.</p>'}
+else{
+document.title=a.name+" | متجر الحمادي";
+const C=2*Math.PI*61;
+$("m").innerHTML=`
+<section class="hero" id="hero">
+  <div class="iw" id="iw">
+    <svg class="ring" id="ring" viewBox="0 0 128 128"><circle class="t" cx="64" cy="64" r="61"/><circle class="p" id="pc" cx="64" cy="64" r="61" stroke-dasharray="${C}" stroke-dashoffset="${C}"/></svg>
+    <img src="${a.icon}" alt="">
+    <div class="pct" id="pct" aria-live="polite">0%</div>
+  </div>
+  <div><h1>${a.name}</h1><span>${DEVELOPER.name}</span><small>${a.category}</small></div>
+</section>
+<div class="facts">
+  <div><b><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></b><small id="sz">${a.size?normSize(a.size):"…"}</small></div>
+  <div><b>${a.downloads||"جديد"}</b><small>عمليات التنزيل</small></div>
+  <div><b dir="ltr" id="ver">…</b><small>إصدار</small></div>
+  <div><b dir="ltr" id="min">…</b><small>إصدار أندرويد</small></div>
+</div>
+<button class="btn" id="go">تثبيت</button>
+<p class="note" id="note"></p>
+${a.screenshots.length?`<h3 class="sec">لقطات الشاشة</h3><div class="shots">${a.screenshots.map(s=>`<img src="${s}" alt="" loading="lazy">`).join("")}</div>`:""}
+<section class="about"><h3 class="sec">نبذة عن التطبيق</h3><p>${a.description}</p><ul>${a.features.map(f=>`<li>${f}</li>`).join("")}</ul></section>
+<h3 class="sec">معلومات التطبيق</h3>
+<div class="info">
+  <div><span>الإصدار</span><b id="v2" dir="ltr">…</b></div>
+  <div><span>آخر تحديث</span><b id="dt">…</b></div>
+  <div><span>معرّف الحزمة</span><b id="pk" dir="ltr">…</b></div>
+  <div><span>التصنيف</span><b>${a.category}</b></div>
+</div>
+<h3 class="sec">المطوّر</h3>
+<div class="dev"><div class="who"><div class="av">${DEVELOPER.name[0]}</div><div><b>${DEVELOPER.name}</b><small style="display:block;color:var(--mute)" dir="ltr">${DEVELOPER.phone}</small></div></div>
+<div class="bt"><a href="tel:${tel}">اتصال</a><a href="https://wa.me/${tel.slice(1)}" target="_blank" rel="noopener">واتساب</a></div></div>
+<h3 class="sec">تطبيقات مقترحة</h3><p class="empty">لا توجد تطبيقات مقترحة حاليًا.</p>`;
+
+const iw=$("iw"),ring=$("ring"),pc=$("pc"),pct=$("pct"),btn=$("go"),note=$("note"),hero=$("hero");
+// عرض الزر = عرض الصورة والنص
+const fit=()=>{btn.style.width=(hero.offsetWidth+28)+"px"};
+new ResizeObserver(fit).observe(hero);fit();
+const put=(id,t)=>{const e=$(id);if(e)e.textContent=t};
+	// معلومات الإصدار والتوافق والتحديث ومعرّف الحزمة تُدار يدويًا في apps.js
+	put("ver",a.version||"—");put("v2",a.version||"—");
+	put("min",a.minAndroid||"—");put("pk",a.packageId||"—");
+	put("dt",a.updated?new Date(a.updated+"T00:00:00").toLocaleDateString("ar",{year:"numeric",month:"long",day:"numeric"}):"—");
+	head(a.file).then(h=>{if(!a.size)put("sz",h.size?fmtSize(h.size):"—")}).catch(()=>{if(!a.size)put("sz","—")});
+
+const set=p=>{pc.style.strokeDashoffset=C*(1-p);pct.textContent=Math.round(p*100)+"%"};
+const MSG="تم تحميل التطبيق سابقًا، ستجده في مجلد Download في جهازك.",KEY="dl_"+a.id;
+let ctrl=null;
+try{if(localStorage.getItem(KEY))note.textContent=MSG}catch(e){}
+const reset=()=>{ctrl=null;iw.classList.remove("busy");ring.classList.remove("ind");btn.classList.remove("cancel");btn.textContent="تثبيت"};
+btn.onclick=async()=>{
+  if(ctrl){ctrl.abort();return}                       // زر «إلغاء»
+  ctrl=new AbortController();
+  btn.textContent="إلغاء";btn.classList.add("cancel");note.textContent="";
+  iw.classList.add("busy");set(0);
+  try{
+    const r=await fetch(a.file,{signal:ctrl.signal});if(!r.ok)throw 0;
+    const total=+r.headers.get("content-length")||0,rd=r.body.getReader(),parts=[];let got=0;
+    if(!total){ring.classList.add("ind");pc.style.strokeDashoffset=C*.75}
+    for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;
+      if(total)set(got/total);else pct.textContent=fmtSize(got)}
+    set(1);
+    const u=URL.createObjectURL(new Blob(parts,{type:"application/vnd.android.package-archive"})),l=document.createElement("a");
+    l.href=u;l.download=a.file;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+    try{localStorage.setItem(KEY,"1")}catch(e){}
+    setTimeout(()=>{reset();note.textContent=MSG},500);
+  }catch(err){
+    const cancelled=err&&err.name==="AbortError";
+    reset();
+    if(!cancelled)note.innerHTML='تعذّر عرض نسبة التحميل. <a href="'+a.file+'" download>حمّل الملف مباشرة</a>';
+  }
+};
+}
+</script>
+</body>
+</html>

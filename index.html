@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>متجر الحمادي</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="top" id="top"><div class="mark">ح</div><b>متجر الحمادي</b></div>
+  <main id="v"></main>
+</div>
+<nav class="nav" id="navbar"><div id="nav">
+  <button data-v="home"><span class="pl"><svg viewBox="0 0 24 24"><rect class="f" x="3" y="3" width="7" height="7" rx="2"/><rect class="f" x="14" y="3" width="7" height="7" rx="2"/><rect class="f" x="3" y="14" width="7" height="7" rx="2"/><rect class="f" x="14" y="14" width="7" height="7" rx="2"/></svg></span>التطبيقات</button>
+  <button data-v="search"><span class="pl"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></span>بحث</button>
+  <button data-v="cats"><span class="pl"><svg viewBox="0 0 24 24"><path class="f" d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>التصنيفات</button>
+</div></nav>
+<script src="apps.js"></script>
+<script src="store.js"></script>
+<script>
+const V=document.getElementById("v"),$=id=>document.getElementById(id);
+let view=({"#search":"search","#cats":"cats"})[location.hash]||"home",cat="الكل",q="";
+const dl={},done={};
+const ar=n=>n.toLocaleString("ar-EG");
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const cats=()=>["الكل",...new Set(APPS.map(a=>a.category))];
+
+const row=(a,btn=true)=>`<div class="row" data-id="${a.id}"><a class="rl" href="app.html?id=${a.id}"><img src="${a.icon}" alt=""><div class="tx"><b>${a.name}</b><small>${a.category}</small><small class="s3"></small><div class="bar"><i></i></div></div></a>${btn?'<button class="go">تثبيت</button>':""}</div>`;
+
+// تحديث حالة الزر والتقدم لتطبيق معيّن
+function upd(id){
+  const a=APPS.find(x=>x.id==id),d=dl[id];
+  document.querySelectorAll(`[data-id="${id}"]`).forEach(el=>{
+    const g=el.querySelector(".go"),s=el.querySelector(".s3"),b=el.querySelector(".bar");
+    if(g){g.textContent=d?"إلغاء":"تثبيت";g.classList.toggle("cancel",!!d)}
+    if(s)s.textContent=d?(d.ind?"جارٍ التحميل…":"جارٍ التحميل "+ar(Math.round(d.p*100))+"٪"):(done[id]?"تم التحميل • ":"")+normSize(a.size);
+    if(b){b.style.display=d&&!d.ind?"block":"none";b.firstChild.style.width=d?Math.round(d.p*100)+"%":"0"}
+  });
+}
+async function start(id){
+  const a=APPS.find(x=>x.id==id),ctrl=new AbortController();
+  dl[id]={p:0,ind:false,ctrl};upd(id);
+  try{
+    const r=await fetch(a.file,{signal:ctrl.signal});if(!r.ok)throw 0;
+    const total=+r.headers.get("content-length")||0,rd=r.body.getReader(),parts=[];let got=0;
+    dl[id].ind=!total;upd(id);
+    for(;;){const{done:dn,value}=await rd.read();if(dn)break;parts.push(value);got+=value.length;
+      if(total){dl[id].p=got/total;upd(id)}}
+    const u=URL.createObjectURL(new Blob(parts,{type:"application/vnd.android.package-archive"})),l=document.createElement("a");
+    l.href=u;l.download=a.file;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+    delete dl[id];done[id]=true;upd(id);
+  }catch(e){delete dl[id];upd(id)}
+}
+document.addEventListener("click",e=>{
+  const g=e.target.closest(".go");if(!g)return;
+  const id=g.closest("[data-id]").dataset.id;
+  if(dl[id])dl[id].ctrl.abort();else start(id);
+});
+
+function paint(){
+  const s=view==="search";
+  $("top").style.display=s?"none":"";$("navbar").style.display=s?"none":"";
+  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===view));
+  if(view==="home"){
+    const list=APPS.filter(a=>cat==="الكل"||a.category===cat),f=APPS[0];
+    V.innerHTML=`<div class="chips">${cats().map(c=>`<button class="chip${c===cat?" on":""}" data-c="${c}">${c}</button>`).join("")}</div>
+    ${f?`<a class="feat" href="app.html?id=${f.id}"><div class="bg" style="background-image:url(${f.icon})"></div><span class="tag">جديد</span><div class="in"><img src="${f.icon}" alt=""><div><h2>${f.name}</h2><p>${f.tagline||f.category}</p></div></div></a>`:""}
+    <h3>أحدث التطبيقات</h3>${list.map(a=>row(a)).join("")||'<p class="empty">لا توجد تطبيقات في هذا التصنيف.</p>'}
+    <h3>تطبيقات مقترحة</h3><p class="empty">لا توجد تطبيقات مقترحة حاليًا.</p>`;
+  }else if(view==="search"){
+    V.innerHTML=`<div class="sbar"><button class="bk" id="bk" aria-label="رجوع"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><input id="q" type="text" enterkeyhint="search" placeholder="البحث عن تطبيقات" aria-label="بحث" autocomplete="off"></div><div id="res"></div>`;
+    const i=$("q"),res=$("res");
+    $("bk").onclick=()=>{view="home";q="";paint()};
+    const r=()=>{
+      const t=i.value.trim();
+      if(!t){res.innerHTML="";return}
+      const m=APPS.filter(a=>(a.name+a.category+(a.tagline||"")).includes(t));
+      if(m.length){res.innerHTML=m.map(a=>row(a)).join("");m.forEach(a=>upd(a.id));return}
+      const f=APPS[0];
+      res.innerHTML=`<p class="nf">لم نجد تطبيقًا مشابهًا لـ «${esc(t)}»</p><hr class="dv">
+      <h3>مقترح لك</h3>
+      <div class="feat ad" data-id="${f.id}"><div class="bg" style="background-image:url(${f.icon})"></div><span class="tag">إعلان</span>
+      <a class="in" href="app.html?id=${f.id}"><img src="${f.icon}" alt=""><div><h2>${f.name}</h2><p>${f.tagline||f.category}</p></div></a>
+      <button class="go">تثبيت</button></div>`;
+      upd(f.id);
+    };
+    i.oninput=r;i.focus();
+  }else{
+    V.innerHTML=cats().slice(1).map(c=>`<div class="cat"><b>${c}</b><i></i></div>${APPS.filter(a=>a.category===c).map(a=>row(a,false)).join("")}`).join("");
+  }
+  APPS.forEach(a=>upd(a.id));
+}
+V.onclick=e=>{const c=e.target.closest(".chip");if(c){cat=c.dataset.c;paint()}};
+$("nav").onclick=e=>{const b=e.target.closest("button");if(b){view=b.dataset.v;paint();scrollTo(0,0)}};
+paint();
+</script>
+</body>
+</html>
